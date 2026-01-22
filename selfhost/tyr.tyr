@@ -13,11 +13,11 @@ record Token {
 }
 
 fn is_numeric(c: char): bool {
-    return c >= 48 and c <= 57;
+    return c >= 48 && c <= 57;
 }
 
 fn parse_i32(c: char): i32 {
-    if not c.is_numeric() {
+    if !c.is_numeric() {
         return -1;
     }
     return (c - 48) as i32;

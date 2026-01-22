@@ -2125,66 +2125,21 @@ impl TypeChecker {
         &mut self,
         expression: &Expression,
     ) -> Result<CheckedExpression, TypeCheckError> {
-        //TODO: the generic matching needs to be applied to ALL expressions, not just literals!!!!
-        //same for optionals
+        //TODO: sort out this assign_context nonsense
         let checked_expression_result: Result<CheckedExpression, TypeCheckError> = match &expression
             .kind
         {
-            ExpressionKind::BoolLiteral { token } => {
-                let (type_kind, checked_expression_kind) =
-                    match self.scope.assign_context.last().unwrap() {
-                        TypeKind::Bool => (
-                            TypeKind::Bool,
-                            CheckedExpressionKind::BoolLiteral {
-                                value: match token.text.as_str() {
-                                    "true" => true,
-                                    "false" => false,
-                                    _ => unreachable!(),
-                                },
-                            },
-                        ),
-                        TypeKind::GenericParameter(name) => {
-                            match self.scope.try_get_generic_erasure(name) {
-                                Some(concrete_type) => {
-                                    self.expect_type(
-                                        concrete_type.clone(),
-                                        TypeKind::Bool,
-                                        token.loc.clone(),
-                                    )?;
-                                    (
-                                        concrete_type,
-                                        CheckedExpressionKind::BoolLiteral {
-                                            value: token.text.parse().expect("should not fail"),
-                                        },
-                                    )
-                                }
-                                None => {
-                                    self.scope
-                                        .generic_erasures
-                                        .insert(name.clone(), TypeKind::Bool);
-                                    (
-                                        TypeKind::Bool,
-                                        CheckedExpressionKind::BoolLiteral {
-                                            value: token.text.parse().expect("should not fail"),
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        _ => {
-                            return Err(TypeCheckError::TypeMismatch {
-                                expected: self.scope.assign_context.last().unwrap().clone(),
-                                actual: TypeKind::Bool,
-                                loc: expression.kind.get_loc().clone(),
-                            })
-                        }
-                    };
-                Ok(CheckedExpression {
-                    kind: checked_expression_kind,
-                    type_kind,
-                    loc: expression.kind.get_loc().clone(),
-                })
-            }
+            ExpressionKind::BoolLiteral { token } => Ok(CheckedExpression {
+                kind: CheckedExpressionKind::BoolLiteral {
+                    value: match token.text.as_str() {
+                        "true" => true,
+                        "false" => false,
+                        _ => unreachable!(),
+                    },
+                },
+                type_kind: TypeKind::Bool,
+                loc: expression.kind.get_loc().clone(),
+            }),
             ExpressionKind::IntLiteral { token } => {
                 let (type_kind, checked_expression_kind) =
                     match self.scope.assign_context.clone().last() {

@@ -1,9 +1,9 @@
 fn main() {
     var x = true;
-    var y = not x;
+    var y = !x;
 
     print(y);
-    print(not y);
+    print(!y);
 
     var n: i32 = 10;
 

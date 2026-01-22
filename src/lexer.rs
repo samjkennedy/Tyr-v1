@@ -20,7 +20,11 @@ impl From<io::Error> for LexError {
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenKind {
     AtSign,
-    AndKeyword,
+    Amp,
+    AmpAmp,
+    Pipe,
+    PipePipe,
+    Caret,
     AsKeyword,
     Bang,
     BangEquals,
@@ -56,13 +60,11 @@ pub enum TokenKind {
     IntLiteral,
     Minus,
     NilKeyword,
-    NotKeyword,
     OpenAngle,
     OpenAngleEquals,
     OpenCurly,
     OpenParen,
     OpenSquare,
-    OrKeyword,
     Percent,
     Plus,
     QuestionColon,
@@ -80,7 +82,6 @@ pub enum TokenKind {
     VarKeyword,
     WhileKeyword,
     WithKeyword,
-    XorKeyword,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -442,6 +443,48 @@ pub fn lex_file(file: String) -> Result<Vec<Token>, LexError> {
 
                     col += advance_by;
                 }
+                '&' => {
+                    let (token_kind, advance_by) = match line.chars().nth(col + 1) {
+                        Some('&') => (TokenKind::AmpAmp, 2),
+                        _ => (TokenKind::Amp, 1),
+                    };
+
+                    tokens.push(Token::new(
+                        token_kind,
+                        "&".repeat(advance_by),
+                        Loc {
+                            row,
+                            col,
+                            len: advance_by,
+                        },
+                    ));
+                    col += advance_by;
+                }
+                '|' => {
+                    let (token_kind, advance_by) = match line.chars().nth(col + 1) {
+                        Some('|') => (TokenKind::PipePipe, 2),
+                        _ => (TokenKind::Pipe, 1),
+                    };
+
+                    tokens.push(Token::new(
+                        token_kind,
+                        "|".repeat(advance_by),
+                        Loc {
+                            row,
+                            col,
+                            len: advance_by,
+                        },
+                    ));
+                    col += advance_by;
+                }
+                '^' => {
+                    tokens.push(Token::new(
+                        TokenKind::Caret,
+                        "^".to_string(),
+                        Loc { row, col, len: 1 },
+                    ));
+                    col += 1;
+                }
                 '<' => {
                     let (token_kind, text, advance_by) = match line.chars().nth(col + 1) {
                         Some('=') => (TokenKind::OpenAngleEquals, "<=", 2),
@@ -546,10 +589,6 @@ fn match_keyword(identifier: &str) -> Option<TokenKind> {
     match identifier {
         "true" => Some(TokenKind::TrueKeyword),
         "false" => Some(TokenKind::FalseKeyword),
-        "and" => Some(TokenKind::AndKeyword),
-        "or" => Some(TokenKind::OrKeyword),
-        "xor" => Some(TokenKind::XorKeyword),
-        "not" => Some(TokenKind::NotKeyword),
         "var" => Some(TokenKind::VarKeyword),
         "fn" => Some(TokenKind::FnKeyword),
         "if" => Some(TokenKind::IfKeyword),

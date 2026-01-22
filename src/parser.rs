@@ -1172,7 +1172,7 @@ impl Parser {
 
     fn get_unary_operator_precedence(kind: &TokenKind) -> usize {
         match kind {
-            TokenKind::Plus | TokenKind::Minus | TokenKind::NotKeyword => 10,
+            TokenKind::Plus | TokenKind::Minus | TokenKind::Bang => 10,
             _ => 0,
         }
     }
@@ -1187,7 +1187,7 @@ impl Parser {
                 kind: UnaryOpKind::Negation,
                 loc: token.loc,
             }),
-            TokenKind::NotKeyword => Ok(UnaryOp {
+            TokenKind::Bang => Ok(UnaryOp {
                 kind: UnaryOpKind::Not,
                 loc: token.loc,
             }),
@@ -1204,9 +1204,9 @@ impl Parser {
             | TokenKind::OpenAngle
             | TokenKind::OpenAngleEquals => 8,
             TokenKind::EqualsEquals | TokenKind::BangEquals => 7,
-            TokenKind::AndKeyword => 6,
-            TokenKind::XorKeyword => 5,
-            TokenKind::OrKeyword => 4,
+            TokenKind::AmpAmp => 6,
+            TokenKind::Caret => 5,
+            TokenKind::PipePipe => 4,
             _ => 0,
         }
     }
@@ -1233,15 +1233,15 @@ impl Parser {
                 kind: BinaryOpKind::Rem,
                 loc: token.loc,
             }),
-            TokenKind::AndKeyword => Ok(BinaryOp {
+            TokenKind::AmpAmp => Ok(BinaryOp {
                 kind: BinaryOpKind::And,
                 loc: token.loc,
             }),
-            TokenKind::OrKeyword => Ok(BinaryOp {
+            TokenKind::PipePipe => Ok(BinaryOp {
                 kind: BinaryOpKind::Or,
                 loc: token.loc,
             }),
-            TokenKind::XorKeyword => Ok(BinaryOp {
+            TokenKind::Caret => Ok(BinaryOp {
                 kind: BinaryOpKind::Xor,
                 loc: token.loc,
             }),

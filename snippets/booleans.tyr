@@ -1,5 +1,12 @@
 fn main() {
-    var x = 10;
-    var b = x < 20;
-    print(not b);
+    var i = 10;
+    var b = i < 20;
+    print(!b);
+
+    var x = true;
+    var y = false;
+
+    print(x && y);
+    print(x || y);
+    print(x ^ y);
 }
