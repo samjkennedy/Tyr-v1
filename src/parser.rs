@@ -7,6 +7,16 @@ pub struct Statement {
 
 #[derive(Debug, Clone)]
 pub enum StatementKind {
+    ArrowFunctionDeclaration {
+        function_keyword: Token,
+        identifier: Token,
+        open_paren: Token,
+        args: Vec<Expression>,
+        close_paren: Token,
+        fat_arrow: Token,
+        body: Expression,
+        semicolon: Token,
+    },
     Block {
         statements: Vec<Statement>,
     },
@@ -686,26 +696,48 @@ impl Parser {
 
                 let close_paren = Self::expect_token(tokens, TokenKind::CloseParen)?;
 
-                let return_annotation: Option<Expression> = match tokens.peek() {
-                    Some(token) if token.kind == TokenKind::Colon => {
-                        Some(Self::parse_type_annotation(tokens)?)
-                    }
-                    Some(_) => None,
-                    None => return Err(ParseError::UnexpectedEOF),
-                };
-                let body = self.parse_block_statement(tokens)?;
+                match tokens.peek() {
+                    Some(token) if token.kind == TokenKind::FatArrow => {
+                        let fat_arrow = Self::expect_token(tokens, TokenKind::FatArrow)?;
+                        let body = self.parse_binary_expression(tokens, 0)?;
+                        let semicolon = Self::expect_token(tokens, TokenKind::Semicolon)?;
 
-                Ok(Statement {
-                    kind: StatementKind::FunctionDeclaration {
-                        function_keyword: function_keyword.clone(),
-                        identifier,
-                        open_paren,
-                        args,
-                        close_paren,
-                        return_annotation,
-                        body: Box::new(body),
-                    },
-                })
+                        return Ok(Statement {
+                            kind: StatementKind::ArrowFunctionDeclaration {
+                                function_keyword,
+                                identifier,
+                                open_paren,
+                                args,
+                                close_paren,
+                                fat_arrow,
+                                body,
+                                semicolon,
+                            },
+                        });
+                    }
+                    _ => {
+                        let return_annotation: Option<Expression> = match tokens.peek() {
+                            Some(token) if token.kind == TokenKind::Colon => {
+                                Some(Self::parse_type_annotation(tokens)?)
+                            }
+                            Some(_) => None,
+                            None => return Err(ParseError::UnexpectedEOF),
+                        };
+                        let body = self.parse_block_statement(tokens)?;
+
+                        Ok(Statement {
+                            kind: StatementKind::FunctionDeclaration {
+                                function_keyword: function_keyword.clone(),
+                                identifier,
+                                open_paren,
+                                args,
+                                close_paren,
+                                return_annotation,
+                                body: Box::new(body),
+                            },
+                        })
+                    }
+                }
             }
             TokenKind::OpenCurly => self.parse_block_statement(tokens),
             TokenKind::IfKeyword => {

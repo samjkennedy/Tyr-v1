@@ -1190,6 +1190,18 @@ impl TypeChecker {
                     expression: self.type_check_expression(expression)?,
                 },
             }),
+            StatementKind::ArrowFunctionDeclaration {
+                function_keyword,
+                identifier,
+                open_paren,
+                args,
+                close_paren,
+                fat_arrow,
+                body,
+                semicolon,
+            } => {
+                self.type_check_arrow_function_definition(identifier, args, function_keyword, body)
+            }
             StatementKind::FunctionDeclaration {
                 function_keyword,
                 identifier,
@@ -1889,11 +1901,105 @@ impl TypeChecker {
         }
     }
 
+    fn type_check_arrow_function_definition(
+        &mut self,
+        identifier: &Token,
+        args: &[Expression],
+        function_keyword: &Token,
+        body: &Expression,
+    ) -> Result<CheckedStatement, TypeCheckError> {
+        let name = &identifier.text;
+        let mut checked_args: Vec<TypeKind> = Vec::new();
+        for arg in args {
+            if let ExpressionKind::FunctionParameter {
+                modifiers: _,
+                identifier: _,
+                type_annotation,
+            } = &arg.kind
+            {
+                if let ExpressionKind::TypeAnnotation {
+                    colon: _,
+                    type_expression_kind,
+                } = &type_annotation.kind
+                {
+                    let arg_type = self.scope.try_get_type(type_expression_kind)?;
+
+                    match &arg_type {
+                        TypeKind::DynamicArray(el_type) | TypeKind::Slice(el_type) => {
+                            self.declare_slice_type(el_type);
+                        }
+                        _ => (),
+                    }
+
+                    checked_args.push(arg_type)
+                } else {
+                    unreachable!()
+                }
+            } else {
+                unreachable!()
+            }
+        }
+
+        let outer_scope = self.scope.clone();
+        self.scope = Scope::new_inner_scope(outer_scope.clone());
+
+        let checked_params: Vec<CheckedVariable> = self.type_check_function_parameters(args)?;
+
+        let body_expression = self.type_check_expression(body)?;
+        let return_type = match &body_expression.type_kind {
+            TypeKind::Unit => None,
+            x => Some(x.clone()),
+        };
+        let body_statement = CheckedStatement {
+            kind: CheckedStatementKind::Block {
+                statements: vec![CheckedStatement {
+                    kind: match &body_expression.type_kind {
+                        TypeKind::Unit => CheckedStatementKind::Expression {
+                            expression: body_expression,
+                        },
+                        _ => CheckedStatementKind::Return {
+                            return_value: Some(body_expression),
+                        },
+                    },
+                }],
+            },
+        };
+
+        let checked_function = CheckedFunction {
+            name: name.clone(),
+            generic_params: Vec::new(), //TODO!
+            args: checked_args,
+            return_type: return_type.clone(),
+            declaration_loc: function_keyword.loc.clone(),
+        };
+        self.scope.return_context = match &return_type {
+            Some(return_type) => return_type.clone(),
+            None => TypeKind::Unit,
+        };
+
+        if return_type.is_some() && !Self::all_paths_return_value(&body_statement) {
+            return Err(TypeCheckError::NotAllCodePathsReturnValue {
+                name: name.clone(),
+                loc: identifier.loc.clone(),
+            });
+        }
+        self.scope = outer_scope;
+        self.scope.try_declare_function(checked_function)?;
+        Ok(CheckedStatement {
+            kind: CheckedStatementKind::FunctionDeclaration {
+                name: name.clone(),
+                args: checked_params,
+                return_type,
+                body: Box::new(body_statement),
+            },
+        })
+    }
+
     fn type_check_function_definition(
         &mut self,
         identifier: &Token,
         return_annotation: &Option<Expression>,
-        args: &Vec<Expression>,
+        args: &[Expression],
         function_keyword: &Token,
         body: &Statement,
     ) -> Result<CheckedStatement, TypeCheckError> {
@@ -1980,7 +2086,7 @@ impl TypeChecker {
 
     fn type_check_function_parameters(
         &mut self,
-        args: &Vec<Expression>,
+        args: &[Expression],
     ) -> Result<Vec<CheckedVariable>, TypeCheckError> {
         let mut checked_args: Vec<CheckedVariable> = Vec::new();
         for arg in args {

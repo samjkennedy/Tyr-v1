@@ -425,23 +425,33 @@ pub fn lex_file(file: String) -> Result<Vec<Token>, LexError> {
                     col += 1;
                 }
                 '=' => {
-                    let (token_kind, advance_by) = match line.chars().nth(col + 1) {
-                        Some('=') => (TokenKind::EqualsEquals, 2),
-                        Some('>') => (TokenKind::FatArrow, 2),
-                        _ => (TokenKind::Equals, 1),
+                    let length = match line.chars().nth(col + 1) {
+                        Some('=') => {
+                            tokens.push(Token::new(
+                                TokenKind::EqualsEquals,
+                                "==".to_string(),
+                                Loc { row, col, len: 2 },
+                            ));
+                            2
+                        }
+                        Some('>') => {
+                            tokens.push(Token::new(
+                                TokenKind::FatArrow,
+                                "=>".to_string(),
+                                Loc { row, col, len: 2 },
+                            ));
+                            2
+                        }
+                        _ => {
+                            tokens.push(Token::new(
+                                TokenKind::Equals,
+                                "=".to_string(),
+                                Loc { row, col, len: 1 },
+                            ));
+                            1
+                        }
                     };
-
-                    tokens.push(Token::new(
-                        token_kind,
-                        "=".repeat(advance_by),
-                        Loc {
-                            row,
-                            col,
-                            len: advance_by,
-                        },
-                    ));
-
-                    col += advance_by;
+                    col += length;
                 }
                 '&' => {
                     let (token_kind, advance_by) = match line.chars().nth(col + 1) {
