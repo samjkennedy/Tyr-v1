@@ -6,8 +6,8 @@ use std::{
 use crate::{
     parser::BinaryOpKind,
     type_checker::{
-        CheckedExpression, CheckedExpressionKind, CheckedPatternKind, CheckedRecordMember,
-        CheckedStatement, CheckedStatementKind, Module, TypeKind,
+        CheckedExpression, CheckedExpressionKind, CheckedPatternKind, CheckedStatement,
+        CheckedStatementKind, CheckedStructMember, Module, TypeKind,
     },
 };
 
@@ -130,7 +130,7 @@ impl CEmitter {
         // )?;
         // for type_kind in &module.types {
         //     match type_kind {
-        //         TypeKind::Record(name, generic_params, _) => {
+        //         TypeKind::Struct(name, generic_params, _) => {
         //             if !generic_params.is_empty() {
         //                 writeln!(
         //                     self.out_file,
@@ -157,7 +157,7 @@ impl CEmitter {
         // }
         for type_kind in module.types.values() {
             match type_kind {
-                //         TypeKind::Record(name, generic_params, members) => {
+                //         TypeKind::Struct(name, generic_params, members) => {
                 //             if !generic_params.is_empty() {
                 //                 writeln!(
                 //                     self.out_file,
@@ -399,7 +399,7 @@ impl CEmitter {
                 }
                 writeln!(self.out_file, ";")?;
             }
-            CheckedStatementKind::Record {
+            CheckedStatementKind::Struct {
                 name,
                 generic_params: _,
                 members,
@@ -407,7 +407,7 @@ impl CEmitter {
                 writeln!(self.out_file, "typedef struct {} {{", name)?;
                 for member in members {
                     match member {
-                        CheckedRecordMember::Basic(variable) => {
+                        CheckedStructMember::Basic(variable) => {
                             writeln!(
                                 self.out_file,
                                 "{} {};",
@@ -415,11 +415,11 @@ impl CEmitter {
                                 variable.name,
                             )?;
                         }
-                        CheckedRecordMember::CaseMember(name, type_kind, case_variants) => {
+                        CheckedStructMember::CaseMember(name, type_kind, case_variants) => {
                             writeln!(self.out_file, "int {}_tag;", name)?;
                             writeln!(self.out_file, "union {} {{", name)?;
                             for case_variant in case_variants {
-                                if let CheckedRecordMember::CaseMember(
+                                if let CheckedStructMember::CaseMember(
                                     name,
                                     type_kind,
                                     variant_members,
@@ -428,7 +428,7 @@ impl CEmitter {
                                     writeln!(self.out_file, "struct {} {{", name)?;
                                     writeln!(self.out_file, "int tag;")?;
                                     for variant_member in variant_members {
-                                        if let CheckedRecordMember::Basic(variable) = variant_member
+                                        if let CheckedStructMember::Basic(variable) = variant_member
                                         {
                                             writeln!(
                                                 self.out_file,
@@ -653,17 +653,17 @@ impl CEmitter {
                     } else if let TypeKind::Bool = &arg.type_kind {
                         self.emit_expression(arg)?;
                         write!(self.out_file, " ? \"true\" : \"false\"")?;
-                    } else if let TypeKind::Record(name, type_kind, members) = &arg.type_kind {
+                    } else if let TypeKind::Struct(name, type_kind, members) = &arg.type_kind {
                         for (i, member) in members.iter().enumerate() {
                             match member {
-                                CheckedRecordMember::Basic(variable) => {
+                                CheckedStructMember::Basic(variable) => {
                                     self.emit_expression(arg)?;
                                     write!(self.out_file, ".{}", variable.name)?;
                                     if i < members.len() - 1 {
                                         write!(self.out_file, ",")?;
                                     }
                                 }
-                                CheckedRecordMember::CaseMember(_, _, _) => todo!(),
+                                CheckedStructMember::CaseMember(_, _, _) => todo!(),
                             }
                         }
                     } else {
@@ -831,7 +831,7 @@ impl CEmitter {
                 writeln!(self.out_file, "]")?;
                 Ok(())
             }
-            CheckedExpressionKind::RecordLiteral { arguments } => {
+            CheckedExpressionKind::StructLiteral { arguments } => {
                 match &expression.type_kind {
                     TypeKind::Optional(base_type) => {
                         write!(self.out_file, "&({}){{", Self::get_c_type(base_type))?;
@@ -948,7 +948,7 @@ impl CEmitter {
         match type_kind {
             TypeKind::Unit => "void".to_string(),
             TypeKind::Bool => "bool".to_string(),
-            TypeKind::Record(name, generic_params, _) => {
+            TypeKind::Struct(name, generic_params, _) => {
                 if generic_params.is_empty() {
                     name.to_string()
                 } else {
@@ -986,7 +986,7 @@ impl CEmitter {
             TypeKind::File => "FILE *".to_string(),
             TypeKind::Optional(base_type) => match **base_type {
                 TypeKind::File => format!("{} ", Self::get_c_type(base_type)),
-                TypeKind::Record(..) => format!("struct {} *", Self::get_c_type(base_type)),
+                TypeKind::Struct(..) => format!("struct {} *", Self::get_c_type(base_type)),
                 _ => format!("{} *", Self::get_c_type(base_type)),
             },
             TypeKind::DynamicArray(el_type) => {
@@ -1002,7 +1002,7 @@ impl CEmitter {
         match type_kind {
             TypeKind::Unit => format!("void {}", param_name),
             TypeKind::Bool => format!("bool {}", param_name),
-            TypeKind::Record(name, _, _) => format!("{} {}", name, param_name),
+            TypeKind::Struct(name, _, _) => format!("{} {}", name, param_name),
             TypeKind::Enum(name, _) => format!("{} {}", name, param_name),
             TypeKind::U8 => format!("unsigned char {}", param_name),
             TypeKind::U16 => format!("unsigned short {}", param_name),
@@ -1044,7 +1044,7 @@ impl CEmitter {
             TypeKind::Bool => "%s".to_string(),
             TypeKind::Array(_, _) => todo!(),
             TypeKind::Slice(_) => todo!(),
-            TypeKind::Record(_, _, members) => {
+            TypeKind::Struct(_, _, members) => {
                 format!(
                     "{{ {} }}",
                     members

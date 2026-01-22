@@ -1,4 +1,4 @@
-record Pair<T> {
+struct Pair<T> {
     first: T,
     second: T
 }

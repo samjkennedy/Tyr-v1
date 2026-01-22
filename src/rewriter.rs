@@ -116,12 +116,12 @@ fn rewrite_statement(statement: CheckedStatement) -> Result<CheckedStatement, Re
                 },
             })
         }
-        CheckedStatementKind::Record {
+        CheckedStatementKind::Struct {
             name,
             generic_params,
             members,
         } => Ok(CheckedStatement {
-            kind: CheckedStatementKind::Record {
+            kind: CheckedStatementKind::Struct {
                 name,
                 generic_params,
                 members,
@@ -764,7 +764,7 @@ fn rewrite_expression(expression: CheckedExpression) -> Result<CheckedExpression
                 loc: expression.loc,
             })
         }
-        CheckedExpressionKind::RecordLiteral { arguments } => {
+        CheckedExpressionKind::StructLiteral { arguments } => {
             let mut rewritten_arguments = Vec::new();
 
             for arg in arguments {
@@ -772,7 +772,7 @@ fn rewrite_expression(expression: CheckedExpression) -> Result<CheckedExpression
             }
 
             Ok(CheckedExpression {
-                kind: CheckedExpressionKind::RecordLiteral {
+                kind: CheckedExpressionKind::StructLiteral {
                     arguments: rewritten_arguments,
                 },
                 type_kind: expression.type_kind,

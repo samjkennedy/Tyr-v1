@@ -1,4 +1,4 @@
-record V2d {
+struct V2d {
     x: f32,
     y: f32
 }

@@ -332,10 +332,10 @@ pub fn print_typecheck_error(file_name: &str, error: &TypeCheckError) -> String 
                 highlight,
             )
         }
-        TypeCheckError::MissingArgForRecord {
+        TypeCheckError::MissingArgForStruct {
             name,
             type_kind,
-            record_name,
+            struct_name,
             loc,
         } => {
             let error_line = get_error_line(file_name, loc);
@@ -345,18 +345,18 @@ pub fn print_typecheck_error(file_name: &str, error: &TypeCheckError) -> String 
                 format_highlight(loc)
             );
             format!(
-                "{} missing argument `{}: {}` for record `{}` at {}\n{}",
+                "{} missing argument `{}: {}` for struct `{}` at {}\n{}",
                 log_level,
                 name,
                 type_kind,
-                record_name,
+                struct_name,
                 format_location(file_name, loc),
                 highlight,
             )
         }
-        TypeCheckError::UnexpectedArgForRecord {
+        TypeCheckError::UnexpectedArgForStruct {
             type_kind,
-            record_name,
+            struct_name,
             loc,
         } => {
             let error_line = get_error_line(file_name, loc);
@@ -366,10 +366,10 @@ pub fn print_typecheck_error(file_name: &str, error: &TypeCheckError) -> String 
                 format_highlight(loc)
             );
             format!(
-                "{} unexpected argument of type `{}` for record `{}` at {}\n{}",
+                "{} unexpected argument of type `{}` for struct `{}` at {}\n{}",
                 log_level,
                 type_kind,
-                record_name,
+                struct_name,
                 format_location(file_name, loc),
                 highlight,
             )
@@ -424,7 +424,7 @@ pub fn print_typecheck_error(file_name: &str, error: &TypeCheckError) -> String 
                 highlight,
             )
         }
-        TypeCheckError::WithCalledOnNonRecordType { type_kind, loc } => {
+        TypeCheckError::WithCalledOnNonStructType { type_kind, loc } => {
             let error_line = get_error_line(file_name, loc);
             let highlight = format!(
                 "    |\n{}\n    |{}",
@@ -432,7 +432,7 @@ pub fn print_typecheck_error(file_name: &str, error: &TypeCheckError) -> String 
                 format_highlight(loc)
             );
             format!(
-                "{} `with` cannot be used with non record type `{}` at {}\n{}",
+                "{} `with` cannot be used with non struct type `{}` at {}\n{}",
                 log_level,
                 type_kind,
                 format_location(file_name, loc),

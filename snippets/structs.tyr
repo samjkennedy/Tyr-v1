@@ -1,20 +1,21 @@
-record Point {
+struct Point {
     x: u32,
     y: u32
 }
 
-record Line {
+struct Line {
     a: Point,
     b: Point,
 }
 
+//To prove we can return a struct from a function
 fn make_point(x: u32, y: u32): Point {
     return Point {x, y};
 }
 
 fn main() {
     var p1 = Point{ 4, 5 };
-    var p2 = make_point( 2, 6 );
+    var p2 = make_point(2, 6);
 
     var l: Line = Line {p1, p2};
 

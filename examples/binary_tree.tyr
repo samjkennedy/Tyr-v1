@@ -1,4 +1,4 @@
-record Node {
+struct Node {
     left: ?Node,
     value: u32,
     right: ?Node,

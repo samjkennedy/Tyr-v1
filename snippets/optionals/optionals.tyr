@@ -1,9 +1,9 @@
-record Point {
+struct Point {
     x: f32,
     y: f32
 }
 
-record Line {
+struct Line {
     p1: Point,
     p2: Point
 }

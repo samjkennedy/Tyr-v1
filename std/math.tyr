@@ -1,9 +1,9 @@
-record v2f {
+struct v2f {
     x: f32,
     y: f32,
 }
 
-record v3f {
+struct v3f {
     x: f32,
     y: f32,
     z: f32,

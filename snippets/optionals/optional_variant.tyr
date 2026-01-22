@@ -3,7 +3,7 @@ enum Option {
     None,
 }
 
-record OptionalU32 {
+struct OptionalU32 {
     enum value: Option {
         Some { value: u32 },
         None,

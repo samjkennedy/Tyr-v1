@@ -1,4 +1,4 @@
-record Complex {
+struct Complex {
     real: f32,
     imag: f32
 }

@@ -5,7 +5,7 @@ use crate::{
     lexer::{lex_file, span_locs, Loc, Token, TokenKind},
     parser::{
         self, BinaryOp, BinaryOpKind, CompilerDirectiveKind, Expression, ExpressionKind, Location,
-        Parser, PatternKind, RecordMemberKind, Statement, StatementKind, TypeExpressionKind,
+        Parser, PatternKind, Statement, StatementKind, StructMemberKind, TypeExpressionKind,
         UnaryOp, UnaryOpKind,
     },
 };
@@ -29,7 +29,7 @@ pub enum TypeKind {
     Array(usize, Box<TypeKind>),
     DynamicArray(Box<TypeKind>),
     Slice(Box<TypeKind>),
-    Record(String, Vec<TypeKind>, Vec<CheckedRecordMember>),
+    Struct(String, Vec<TypeKind>, Vec<CheckedStructMember>),
     Range(Box<TypeKind>),
     Enum(String, Vec<String>),
     TaggedUnion(String, Vec<TypeKind>),
@@ -68,7 +68,7 @@ impl fmt::Display for TypeKind {
             TypeKind::Slice(inner_type) => {
                 write!(f, "[]{}", inner_type)
             }
-            TypeKind::Record(name, generic_parameters, _fields) => {
+            TypeKind::Struct(name, generic_parameters, _fields) => {
                 if generic_parameters.is_empty() {
                     write!(f, "{}", name)
                 } else {
@@ -148,15 +148,15 @@ pub enum TypeCheckError {
         type_name: String,
         loc: Loc,
     },
-    MissingArgForRecord {
+    MissingArgForStruct {
         name: String,
         type_kind: TypeKind,
-        record_name: String,
+        struct_name: String,
         loc: Loc,
     },
-    UnexpectedArgForRecord {
+    UnexpectedArgForStruct {
         type_kind: TypeKind,
-        record_name: String,
+        struct_name: String,
         loc: Loc,
     },
     CannotAccessType {
@@ -168,7 +168,7 @@ pub enum TypeCheckError {
         name: String,
         loc: Loc,
     },
-    WithCalledOnNonRecordType {
+    WithCalledOnNonStructType {
         type_kind: TypeKind,
         loc: Loc,
     },
@@ -236,10 +236,10 @@ pub enum CheckedStatementKind {
     Return {
         return_value: Option<CheckedExpression>,
     },
-    Record {
+    Struct {
         name: String,
         generic_params: Vec<TypeKind>,
-        members: Vec<CheckedRecordMember>,
+        members: Vec<CheckedStructMember>,
     },
     Enum {
         name: String,
@@ -308,7 +308,7 @@ pub enum CheckedExpressionKind {
     ArrayLiteral {
         elements: Vec<CheckedExpression>,
     },
-    RecordLiteral {
+    StructLiteral {
         arguments: Vec<CheckedExpression>,
     },
     Unary {
@@ -415,7 +415,7 @@ impl CheckedExpression {
             | CheckedExpressionKind::F32Literal { value: _ }
             | CheckedExpressionKind::F64Literal { value: _ } => true,
             CheckedExpressionKind::ArrayLiteral { elements: _ } => todo!(),
-            CheckedExpressionKind::RecordLiteral { arguments: _ } => todo!(),
+            CheckedExpressionKind::StructLiteral { arguments: _ } => todo!(),
             CheckedExpressionKind::Unary { op: _, operand: _ } => todo!(),
             CheckedExpressionKind::Binary {
                 left: _,
@@ -502,21 +502,21 @@ pub struct CheckedFunction {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CheckedRecordMember {
+pub enum CheckedStructMember {
     Basic(CheckedVariable),
-    CaseMember(String, TypeKind, Vec<CheckedRecordMember>),
+    CaseMember(String, TypeKind, Vec<CheckedStructMember>),
 }
-impl CheckedRecordMember {
+impl CheckedStructMember {
     pub fn get_name(&self) -> String {
         match self {
-            CheckedRecordMember::Basic(variable) => variable.name.clone(),
-            CheckedRecordMember::CaseMember(name, _, _) => name.clone(),
+            CheckedStructMember::Basic(variable) => variable.name.clone(),
+            CheckedStructMember::CaseMember(name, _, _) => name.clone(),
         }
     }
     pub fn get_type_kind(&self) -> TypeKind {
         match self {
-            CheckedRecordMember::Basic(variable) => variable.type_kind.clone(),
-            CheckedRecordMember::CaseMember(_, type_kind, _) => type_kind.clone(),
+            CheckedStructMember::Basic(variable) => variable.type_kind.clone(),
+            CheckedStructMember::CaseMember(_, type_kind, _) => type_kind.clone(),
         }
     }
 }
@@ -654,7 +654,7 @@ impl Scope {
         redeclare: bool,
     ) -> Result<(), TypeCheckError> {
         match &type_kind {
-            TypeKind::Record(name, ..) => {
+            TypeKind::Struct(name, ..) => {
                 if self.types.contains_key(name) {
                     if redeclare {
                         self.types.remove(name);
@@ -824,7 +824,7 @@ impl Scope {
                 generic_parameter_types,
                 close_angle,
             } => {
-                // if let TypeKind::Record(name, generic_params, members) =
+                // if let TypeKind::Struct(name, generic_params, members) =
                 //     self.try_get_type(generic_type)?
                 // {
                 //     let mut erased_generics = HashMap::new();
@@ -870,7 +870,7 @@ impl Scope {
                 //         }
                 //     }
 
-                //     return Ok(TypeKind::Record(
+                //     return Ok(TypeKind::Struct(
                 //         name,
                 //         erased_generics.values().cloned().collect(),
                 //         erased_members,
@@ -1281,13 +1281,13 @@ impl TypeChecker {
                     kind: CheckedStatementKind::Return { return_value: None },
                 })
             }
-            StatementKind::Record {
-                record_keyword: _,
+            StatementKind::Struct {
+                struct_keyword: _,
                 identifier,
                 generic_type_parameters,
                 members,
             } => {
-                let mut checked_members: Vec<CheckedRecordMember> = Vec::new();
+                let mut checked_members: Vec<CheckedStructMember> = Vec::new();
 
                 let mut generic_params = Vec::new();
                 for gtp in generic_type_parameters {
@@ -1303,15 +1303,15 @@ impl TypeChecker {
                     generic_params.push(TypeKind::GenericParameter(gtp.text.clone()));
                 }
 
-                let record =
-                    TypeKind::Record(identifier.text.clone(), generic_params.clone(), Vec::new());
+                let struct_kind =
+                    TypeKind::Struct(identifier.text.clone(), generic_params.clone(), Vec::new());
 
                 self.scope
-                    .try_declare_type(record.clone(), identifier.loc.clone(), false)?;
+                    .try_declare_type(struct_kind.clone(), identifier.loc.clone(), false)?;
 
                 for member in members {
                     match member {
-                        RecordMemberKind::BasicMember {
+                        StructMemberKind::BasicMember {
                             identifier: member_identifier,
                             type_expression: type_annotation,
                         } => {
@@ -1350,7 +1350,7 @@ impl TypeChecker {
                                     type_kind = self.scope.try_get_type(type_expression_kind)?;
                                 }
 
-                                checked_members.push(CheckedRecordMember::Basic(CheckedVariable {
+                                checked_members.push(CheckedStructMember::Basic(CheckedVariable {
                                     name: member_identifier.text.clone(),
                                     mutable: false,
                                     type_kind,
@@ -1360,7 +1360,7 @@ impl TypeChecker {
                                 panic!("non-type annotation expression made it into here")
                             }
                         }
-                        RecordMemberKind::VariantMember {
+                        StructMemberKind::VariantMember {
                             case_keyword,
                             identifier,
                             type_annotation,
@@ -1378,7 +1378,7 @@ impl TypeChecker {
                                 let mut case_variants = Vec::new();
 
                                 for member in members {
-                                    if let RecordMemberKind::CaseMember {
+                                    if let StructMemberKind::CaseMember {
                                         identifier,
                                         open_curly,
                                         members,
@@ -1387,7 +1387,7 @@ impl TypeChecker {
                                     {
                                         let mut checked_members = Vec::new();
                                         for case_member in members {
-                                            if let RecordMemberKind::BasicMember {
+                                            if let StructMemberKind::BasicMember {
                                                 identifier,
                                                 type_expression,
                                             } = case_member
@@ -1401,7 +1401,7 @@ impl TypeChecker {
                                                         .scope
                                                         .try_get_type(type_expression_kind)?;
                                                     checked_members.push(
-                                                        CheckedRecordMember::Basic(
+                                                        CheckedStructMember::Basic(
                                                             CheckedVariable {
                                                                 name: identifier.text.clone(),
                                                                 type_kind,
@@ -1417,7 +1417,7 @@ impl TypeChecker {
                                                 unreachable!()
                                             }
                                         }
-                                        case_variants.push(CheckedRecordMember::CaseMember(
+                                        case_variants.push(CheckedStructMember::CaseMember(
                                             identifier.text.clone(),
                                             type_kind.clone(),
                                             checked_members,
@@ -1425,7 +1425,7 @@ impl TypeChecker {
                                     }
                                 }
 
-                                checked_members.push(CheckedRecordMember::CaseMember(
+                                checked_members.push(CheckedStructMember::CaseMember(
                                     identifier.text.clone(),
                                     type_kind,
                                     case_variants,
@@ -1434,7 +1434,7 @@ impl TypeChecker {
                                 unreachable!()
                             }
                         }
-                        RecordMemberKind::CaseMember {
+                        StructMemberKind::CaseMember {
                             identifier,
                             open_curly,
                             members,
@@ -1443,23 +1443,23 @@ impl TypeChecker {
                     }
                 }
 
-                let record = TypeKind::Record(
+                let struct_kind = TypeKind::Struct(
                     identifier.text.clone(),
                     generic_params.clone(),
                     checked_members.clone(),
                 );
 
                 self.scope
-                    .try_declare_type(record.clone(), identifier.loc.clone(), true)?;
+                    .try_declare_type(struct_kind.clone(), identifier.loc.clone(), true)?;
 
                 // if generic_params.is_empty() {
                 //     self.module
                 //         .types
-                //         .insert(identifier.text.to_string(), record);
+                //         .insert(identifier.text.to_string(), struct_kind);
                 // }
 
                 Ok(CheckedStatement {
-                    kind: CheckedStatementKind::Record {
+                    kind: CheckedStatementKind::Struct {
                         name: identifier.text.clone(),
                         generic_params,
                         members: checked_members,
@@ -2010,7 +2010,7 @@ impl TypeChecker {
                     // for modifier in modifiers {
                     //     match modifier.kind {
                     //         TokenKind::WithKeyword => {
-                    //             if let TypeKind::Record(_, _, members) = &type_kind {
+                    //             if let TypeKind::Struct(_, _, members) = &type_kind {
                     //                 for member in members {
                     //                     //TODO: This should use a function try_declare_lookup_override() or something, so that there can be an ordering
                     //                     self.scope.lookup_overrides.insert(
@@ -2019,7 +2019,7 @@ impl TypeChecker {
                     //                     );
                     //                 }
                     //             } else {
-                    //                 return Err(TypeCheckError::WithCalledOnNonRecordType {
+                    //                 return Err(TypeCheckError::WithCalledOnNonStructType {
                     //                     type_kind,
                     //                     loc: modifier.loc.clone(),
                     //                 });
@@ -2093,8 +2093,8 @@ impl TypeChecker {
                 };
             }
         }
-        if let TypeKind::Record(expected_name, expected_generic_params, _) = &expected {
-            if let TypeKind::Record(_actual_name, actual_generic_params, _) = &actual {
+        if let TypeKind::Struct(expected_name, expected_generic_params, _) = &expected {
+            if let TypeKind::Struct(_actual_name, actual_generic_params, _) = &actual {
                 //TODO: There has to be a better condition
                 if !expected_generic_params.is_empty()
                     && expected_generic_params.len() == actual_generic_params.len()
@@ -2531,11 +2531,11 @@ impl TypeChecker {
                     //     &identifier.text,
                     //     &expression.kind.get_loc().clone(),
                     // ) {
-                    //     Ok((record_name, member)) => Ok(CheckedExpression {
+                    //     Ok((struct_name, member)) => Ok(CheckedExpression {
                     //         kind: CheckedExpressionKind::Accessor {
                     //             accessee: Box::new(CheckedExpression {
                     //                 kind: CheckedExpressionKind::Variable {
-                    //                     name: record_name.clone(),
+                    //                     name: struct_name.clone(),
                     //                 },
                     //                 type_kind: member.type_kind.clone(),
                     //                 loc: expression.kind.get_loc().clone(),
@@ -2741,7 +2741,7 @@ impl TypeChecker {
 
                         let mut declare_new_type: bool = true;
                         for type_kind in self.module.types.values() {
-                            if let TypeKind::Record(name, ..) = type_kind {
+                            if let TypeKind::Struct(name, ..) = type_kind {
                                 if name == &format!("da_{}", element_type) {
                                     declare_new_type = false;
                                     break;
@@ -2751,11 +2751,11 @@ impl TypeChecker {
                         if declare_new_type {
                             self.module.types.insert(
                                 format!("da_{}", element_type),
-                                TypeKind::Record(
+                                TypeKind::Struct(
                                     format!("da_{}", element_type),
                                     vec![],
                                     vec![
-                                        CheckedRecordMember::Basic(CheckedVariable {
+                                        CheckedStructMember::Basic(CheckedVariable {
                                             name: "data".to_string(),
                                             mutable: false,
                                             type_kind: TypeKind::Pointer(Box::new(
@@ -2763,13 +2763,13 @@ impl TypeChecker {
                                             )),
                                             declaration_loc: Loc::null(),
                                         }),
-                                        CheckedRecordMember::Basic(CheckedVariable {
+                                        CheckedStructMember::Basic(CheckedVariable {
                                             name: "capacity".to_string(),
                                             mutable: false,
                                             type_kind: TypeKind::U16,
                                             declaration_loc: Loc::null(),
                                         }),
-                                        CheckedRecordMember::Basic(CheckedVariable {
+                                        CheckedStructMember::Basic(CheckedVariable {
                                             name: "count".to_string(),
                                             mutable: false,
                                             type_kind: TypeKind::U16,
@@ -2843,15 +2843,15 @@ impl TypeChecker {
                     loc: array.kind.get_loc().clone(),
                 })
             }
-            ExpressionKind::RecordLiteral {
-                record_identifier,
+            ExpressionKind::StructLiteral {
+                identifier,
                 open_curly,
                 args,
                 close_curly,
             } => {
-                let record_name = record_identifier.text.to_owned();
-                let record_type = self.scope.try_get_type(&TypeExpressionKind::Basic {
-                    identifier: record_identifier.clone(),
+                let struct_name = identifier.text.to_owned();
+                let struct_type = self.scope.try_get_type(&TypeExpressionKind::Basic {
+                    identifier: identifier.clone(),
                 })?;
 
                 let (type_kind, checked_expression_kind) =
@@ -2865,8 +2865,8 @@ impl TypeChecker {
                                 self.scope.assign_context.pop();
 
                                 (TypeKind::Optional(base_type.clone()), checked_expr.kind)
-                            } else if let TypeKind::Record(name, _generic_params, members) =
-                                &record_type
+                            } else if let TypeKind::Struct(name, _generic_params, members) =
+                                &struct_type
                             {
                                 let outer_scope = self.scope.clone();
                                 self.scope = Scope::new_inner_scope(outer_scope.clone());
@@ -2881,7 +2881,7 @@ impl TypeChecker {
                                             self.scope.assign_context.push(member.get_type_kind());
                                             let checked_arg = self.type_check_expression(arg)?;
 
-                                            //TODO: this needs to erase record_type's generics
+                                            //TODO: this needs to erase struct_types's generics
 
                                             self.scope.assign_context.pop();
 
@@ -2893,8 +2893,8 @@ impl TypeChecker {
                                             checked_args.push(checked_arg);
                                         }
                                         None => {
-                                            return Err(TypeCheckError::MissingArgForRecord {
-                                                record_name: name.clone(),
+                                            return Err(TypeCheckError::MissingArgForStruct {
+                                                struct_name: name.clone(),
                                                 name: member.get_name(),
                                                 type_kind: member.get_type_kind(),
                                                 loc: close_curly.loc.clone(),
@@ -2908,28 +2908,28 @@ impl TypeChecker {
                                 if args.len() > n_members {
                                     let checked_arg =
                                         self.type_check_expression(&args[n_members])?;
-                                    return Err(TypeCheckError::UnexpectedArgForRecord {
+                                    return Err(TypeCheckError::UnexpectedArgForStruct {
                                         type_kind: checked_arg.type_kind,
-                                        record_name: record_name.clone(),
+                                        struct_name: struct_name.clone(),
                                         loc: args[n_members].kind.get_loc().clone(),
                                     });
                                 }
                                 (
-                                    record_type,
-                                    CheckedExpressionKind::RecordLiteral {
+                                    struct_type,
+                                    CheckedExpressionKind::StructLiteral {
                                         arguments: checked_args,
                                     },
                                 )
                             } else {
                                 //TODO: maybe better error
                                 return Err(TypeCheckError::NoSuchTypeDeclaredInScope {
-                                    name: record_name.clone(),
+                                    name: struct_name.clone(),
                                     loc: open_curly.loc.clone(),
                                 });
                             }
                         }
                         None => {
-                            if let TypeKind::Record(name, _generic_params, members) = &record_type {
+                            if let TypeKind::Struct(name, _generic_params, members) = &struct_type {
                                 let outer_scope = self.scope.clone();
                                 self.scope = Scope::new_inner_scope(outer_scope.clone());
 
@@ -2943,7 +2943,7 @@ impl TypeChecker {
                                             self.scope.assign_context.push(member.get_type_kind());
                                             let checked_arg = self.type_check_expression(arg)?;
 
-                                            //TODO: this needs to erase record_type's generics
+                                            //TODO: this needs to erase struct_types's generics
 
                                             self.scope.assign_context.pop();
 
@@ -2955,8 +2955,8 @@ impl TypeChecker {
                                             checked_args.push(checked_arg);
                                         }
                                         None => {
-                                            return Err(TypeCheckError::MissingArgForRecord {
-                                                record_name: name.clone(),
+                                            return Err(TypeCheckError::MissingArgForStruct {
+                                                struct_name: name.clone(),
                                                 name: member.get_name(),
                                                 type_kind: member.get_type_kind(),
                                                 loc: close_curly.loc.clone(),
@@ -2970,22 +2970,22 @@ impl TypeChecker {
                                 if args.len() > n_members {
                                     let checked_arg =
                                         self.type_check_expression(&args[n_members])?;
-                                    return Err(TypeCheckError::UnexpectedArgForRecord {
+                                    return Err(TypeCheckError::UnexpectedArgForStruct {
                                         type_kind: checked_arg.type_kind,
-                                        record_name: record_name.clone(),
+                                        struct_name: struct_name.clone(),
                                         loc: args[n_members].kind.get_loc().clone(),
                                     });
                                 }
                                 (
-                                    record_type,
-                                    CheckedExpressionKind::RecordLiteral {
+                                    struct_type,
+                                    CheckedExpressionKind::StructLiteral {
                                         arguments: checked_args,
                                     },
                                 )
                             } else {
                                 //TODO: maybe better error
                                 return Err(TypeCheckError::NoSuchTypeDeclaredInScope {
-                                    name: record_name.clone(),
+                                    name: struct_name.clone(),
                                     loc: open_curly.loc.clone(),
                                 });
                             }
@@ -3006,7 +3006,7 @@ impl TypeChecker {
                 let checked_accessee = self.type_check_expression(accessee)?;
                 let member_name = &member_identifier.text;
                 match &checked_accessee.type_kind.clone() {
-                    TypeKind::Record(name, _generic_params, members) => {
+                    TypeKind::Struct(name, _generic_params, members) => {
                         if let Some(member) = members.iter().find(|m| &m.get_name() == member_name)
                         {
                             return Ok(CheckedExpression {
@@ -3105,7 +3105,7 @@ impl TypeChecker {
             } => {
                 let checked_accessee = self.type_check_expression(accessee)?;
                 if let TypeKind::Optional(base_type) = &checked_accessee.type_kind.clone() {
-                    if let TypeKind::Record(name, _generic_params, members) = *base_type.clone() {
+                    if let TypeKind::Struct(name, _generic_params, members) = *base_type.clone() {
                         let member_name = &member_identifier.text;
 
                         if let Some(member) = members.iter().find(|m| &m.get_name() == member_name)
@@ -3194,8 +3194,8 @@ impl TypeChecker {
                         loc: member.kind.get_loc().clone(),
                     })
                 }
-                ExpressionKind::RecordLiteral {
-                    record_identifier: _,
+                ExpressionKind::StructLiteral {
+                    identifier: _,
                     open_curly: _,
                     args: _,
                     close_curly: _,
@@ -3412,7 +3412,7 @@ impl TypeChecker {
                 data: _,
                 close_paren: _,
             } => todo!(),
-            ExpressionKind::RecordMember { kind } => todo!(),
+            ExpressionKind::StructMember { kind } => todo!(),
         };
         return match &checked_expression_result {
             Ok(checked_expression) => {
@@ -3441,7 +3441,7 @@ impl TypeChecker {
     fn declare_slice_type(&mut self, el_type: &TypeKind) {
         let mut declare_new_type: bool = true;
         for type_kind in self.module.types.values() {
-            if let TypeKind::Record(name, ..) = type_kind {
+            if let TypeKind::Struct(name, ..) = type_kind {
                 if name == &format!("sl_{}", el_type) {
                     declare_new_type = false;
                     break;
@@ -3451,23 +3451,23 @@ impl TypeChecker {
         if declare_new_type {
             self.module.types.insert(
                 format!("sl_{}", el_type),
-                TypeKind::Record(
+                TypeKind::Struct(
                     format!("sl_{}", el_type),
                     vec![],
                     vec![
-                        CheckedRecordMember::Basic(CheckedVariable {
+                        CheckedStructMember::Basic(CheckedVariable {
                             name: "data".to_string(),
                             mutable: false,
                             type_kind: TypeKind::Pointer(Box::new(el_type.clone())),
                             declaration_loc: Loc::null(),
                         }),
-                        CheckedRecordMember::Basic(CheckedVariable {
+                        CheckedStructMember::Basic(CheckedVariable {
                             name: "offset".to_string(),
                             mutable: false,
                             type_kind: TypeKind::U16,
                             declaration_loc: Loc::null(),
                         }),
-                        CheckedRecordMember::Basic(CheckedVariable {
+                        CheckedStructMember::Basic(CheckedVariable {
                             name: "count".to_string(),
                             mutable: false,
                             type_kind: TypeKind::U16,
@@ -3628,7 +3628,7 @@ impl TypeChecker {
             | CheckedStatementKind::ValueDeclaration { .. }
             | CheckedStatementKind::FunctionDeclaration { .. }
             | CheckedStatementKind::While { .. }
-            | CheckedStatementKind::Record { .. }
+            | CheckedStatementKind::Struct { .. }
             | CheckedStatementKind::Enum { .. }
             | CheckedStatementKind::Break
             | CheckedStatementKind::Continue

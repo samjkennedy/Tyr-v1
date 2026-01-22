@@ -8,7 +8,7 @@ enum TokenKind {
     CloseParen,
 }
 
-record Token {
+struct Token {
     kind: TokenKind
 }
 

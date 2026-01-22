@@ -37,7 +37,7 @@ fn sqrt(n: f32): f32 {
     return ans;  
 }
 
-record Vector {
+struct Vector {
     x: f32,
     y: f32
 }

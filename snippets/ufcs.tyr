@@ -1,4 +1,4 @@
-record Vec {
+struct Vec {
     x: f32,
     y: f32
 }

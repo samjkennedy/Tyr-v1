@@ -4,14 +4,14 @@ enum ShapeKind {
     Rectangle,
 }
 
-record Color {
+struct Color {
     r: u8,
     g: u8,
     b: u8,
     a: u8,
 }
 
-record Shape {
+struct Shape {
     color: Color,
     case kind: ShapeKind {
         Circle { radius: f32 },

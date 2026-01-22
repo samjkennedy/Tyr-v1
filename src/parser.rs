@@ -46,10 +46,10 @@ pub enum StatementKind {
         return_keyword: Token,
         return_value: Option<Expression>,
     },
-    Record {
-        record_keyword: Token,
+    Struct {
+        struct_keyword: Token,
         identifier: Token,
-        members: Vec<RecordMemberKind>,
+        members: Vec<StructMemberKind>,
         generic_type_parameters: Vec<Token>,
     },
     Enum {
@@ -173,8 +173,8 @@ pub enum ExpressionKind {
         index: Box<Expression>,
         close_square: Token,
     },
-    RecordLiteral {
-        record_identifier: Token,
+    StructLiteral {
+        identifier: Token,
         open_curly: Token,
         args: Vec<Expression>,
         close_curly: Token,
@@ -228,13 +228,13 @@ pub enum ExpressionKind {
         data: Vec<TypeExpressionKind>,
         close_paren: Token,
     },
-    RecordMember {
-        kind: RecordMemberKind,
+    StructMember {
+        kind: StructMemberKind,
     },
 }
 
 #[derive(Debug, Clone)]
-pub enum RecordMemberKind {
+pub enum StructMemberKind {
     BasicMember {
         identifier: Token,
         type_expression: Box<Expression>,
@@ -244,13 +244,13 @@ pub enum RecordMemberKind {
         identifier: Token,
         type_annotation: Box<Expression>,
         open_curly: Token,
-        members: Vec<RecordMemberKind>,
+        members: Vec<StructMemberKind>,
         close_curly: Token,
     },
     CaseMember {
         identifier: Token,
         open_curly: Option<Token>,
-        members: Vec<RecordMemberKind>,
+        members: Vec<StructMemberKind>,
         close_curly: Option<Token>,
     },
 }
@@ -331,12 +331,12 @@ impl Location for ExpressionKind {
                 index,
                 close_square,
             } => span_locs(&array.kind.get_loc(), &close_square.loc),
-            ExpressionKind::RecordLiteral {
-                record_identifier,
+            ExpressionKind::StructLiteral {
+                identifier,
                 open_curly: _,
                 args: _,
                 close_curly,
-            } => span_locs(&record_identifier.loc, &close_curly.loc),
+            } => span_locs(&identifier.loc, &close_curly.loc),
             ExpressionKind::Accessor {
                 accessee,
                 dot: _,
@@ -383,20 +383,20 @@ impl Location for ExpressionKind {
                 data: _,
                 close_paren,
             } => span_locs(&identifier.loc, &close_paren.loc),
-            ExpressionKind::RecordMember { kind } => kind.get_loc(),
+            ExpressionKind::StructMember { kind } => kind.get_loc(),
         }
     }
 }
 
-impl Location for RecordMemberKind {
+impl Location for StructMemberKind {
     fn get_loc(&self) -> Loc {
         match self {
-            RecordMemberKind::BasicMember {
+            StructMemberKind::BasicMember {
                 identifier,
                 type_expression,
             } => span_locs(&identifier.loc, &type_expression.kind.get_loc()),
 
-            RecordMemberKind::VariantMember {
+            StructMemberKind::VariantMember {
                 case_keyword,
                 identifier: _,
                 type_annotation: _,
@@ -404,7 +404,7 @@ impl Location for RecordMemberKind {
                 members: _,
                 close_curly,
             } => span_locs(&case_keyword.loc, &close_curly.loc),
-            RecordMemberKind::CaseMember {
+            StructMemberKind::CaseMember {
                 identifier,
                 open_curly: _,
                 members: _,
@@ -440,24 +440,24 @@ impl Location for PatternKind {
 
 #[derive(Debug, Clone)]
 pub enum TypeExpressionKind {
-    //f32, MyRecord, etc
+    //f32, MyStruct, etc
     Basic {
         identifier: Token,
     },
-    // [5]i32, [5][6]f32, [2]MyRecord, etc
+    // [5]i32, [5][6]f32, [2]MyStruct, etc
     Array {
         open_square: Token,
         length: usize,
         close_square: Token,
         element_type: Box<TypeExpressionKind>,
     },
-    // []i32, [][6]f32, [][]u8, []MyRecord, etc
+    // []i32, [][6]f32, [][]u8, []MyStruct, etc
     Slice {
         open_square: Token,
         close_square: Token,
         element_type: Box<TypeExpressionKind>,
     },
-    //MyRecord<u32>, Foo<u32, MyRecord<u32>>, List<[6]u32> etc
+    //MyStruct<u32>, Foo<u32, MyStruct<u32>>, List<[6]u32> etc
     Generic {
         generic_type: Box<TypeExpressionKind>,
         open_angle: Token,
@@ -567,7 +567,7 @@ pub enum ParseError {
 }
 #[derive(Debug, Clone)]
 pub struct Parser {
-    allow_record_literals: Vec<bool>, //This might be a bit hacky but disambiguates nicely for now
+    allow_struct_literals: Vec<bool>,
 }
 
 impl Default for Parser {
@@ -579,7 +579,7 @@ impl Default for Parser {
 impl Parser {
     pub fn new() -> Parser {
         Parser {
-            allow_record_literals: vec![false],
+            allow_struct_literals: vec![false],
         }
     }
 
@@ -626,9 +626,9 @@ impl Parser {
 
                 let equals = Self::expect_token(tokens, TokenKind::Equals)?;
                 if tokens.peek().is_some() {
-                    self.allow_record_literals.push(true);
+                    self.allow_struct_literals.push(true);
                     let initialiser = self.parse_binary_expression(tokens, 0)?;
-                    self.allow_record_literals.pop();
+                    self.allow_struct_literals.pop();
                     let semicolon = Self::expect_token(tokens, TokenKind::Semicolon)?;
 
                     Ok(Statement {
@@ -710,9 +710,9 @@ impl Parser {
             TokenKind::OpenCurly => self.parse_block_statement(tokens),
             TokenKind::IfKeyword => {
                 let if_keyword = Self::expect_token(tokens, TokenKind::IfKeyword)?;
-                self.allow_record_literals.push(false);
+                self.allow_struct_literals.push(false);
                 let condition = self.parse_binary_expression(tokens, 0)?;
-                self.allow_record_literals.pop();
+                self.allow_struct_literals.pop();
                 let body = self.parse_statement(tokens)?;
 
                 let else_body: Option<Statement> = match tokens.peek() {
@@ -740,9 +740,9 @@ impl Parser {
                 let while_keyword = Self::expect_token(tokens, TokenKind::WhileKeyword)?;
                 let condition = self.parse_binary_expression(tokens, 0)?;
 
-                self.allow_record_literals.push(false);
+                self.allow_struct_literals.push(false);
                 let body = self.parse_statement(tokens)?;
-                self.allow_record_literals.pop();
+                self.allow_struct_literals.pop();
 
                 Ok(Statement {
                     kind: StatementKind::While {
@@ -774,7 +774,7 @@ impl Parser {
             TokenKind::ReturnKeyword => {
                 let return_keyword = Self::expect_token(tokens, TokenKind::ReturnKeyword)?;
 
-                self.allow_record_literals.push(true);
+                self.allow_struct_literals.push(true);
                 let return_value: Option<Expression> = match tokens.peek() {
                     Some(token) => match token.kind {
                         TokenKind::Semicolon => None,
@@ -782,7 +782,7 @@ impl Parser {
                     },
                     None => return Err(ParseError::UnexpectedEOF),
                 };
-                self.allow_record_literals.pop();
+                self.allow_struct_literals.pop();
 
                 Self::expect_token(tokens, TokenKind::Semicolon)?;
 
@@ -793,8 +793,8 @@ impl Parser {
                     },
                 })
             }
-            TokenKind::RecordKeyword => {
-                let record_keyword = Self::expect_token(tokens, TokenKind::RecordKeyword)?;
+            TokenKind::StructKeyword => {
+                let struct_keyword = Self::expect_token(tokens, TokenKind::StructKeyword)?;
                 let identifier = Self::expect_token(tokens, TokenKind::Identifier)?;
 
                 let mut generic_type_parameters: Vec<Token> = Vec::new();
@@ -803,10 +803,10 @@ impl Parser {
                 //     while tokens.peek().is_some()
                 //         && tokens.peek().unwrap().kind != TokenKind::CloseAngle
                 //     {
-                //         self.allow_record_literals.push(true);
+                //         self.allow_struct_literals.push(true);
                 //         let generic_type_parameter =
                 //             Self::expect_token(tokens, TokenKind::Identifier)?;
-                //         self.allow_record_literals.pop();
+                //         self.allow_struct_literals.pop();
                 //         generic_type_parameters.push(generic_type_parameter);
 
                 //         if tokens.peek().is_some()
@@ -819,13 +819,13 @@ impl Parser {
                 // }
                 Self::expect_token(tokens, TokenKind::OpenCurly)?;
 
-                let members = Self::parse_record_members(tokens)?;
+                let members = Self::parse_struct_members(tokens)?;
 
                 Self::expect_token(tokens, TokenKind::CloseCurly)?;
 
                 Ok(Statement {
-                    kind: StatementKind::Record {
-                        record_keyword,
+                    kind: StatementKind::Struct {
+                        struct_keyword,
                         identifier,
                         generic_type_parameters,
                         members,
@@ -1310,9 +1310,9 @@ impl Parser {
                         TokenKind::OpenSquare => left = self.parse_array_index(left, tokens)?,
                         TokenKind::OpenCurly => match left.kind {
                             ExpressionKind::Variable { .. }
-                                if *self.allow_record_literals.last().unwrap() =>
+                                if *self.allow_struct_literals.last().unwrap() =>
                             {
-                                left = self.parse_record_literal(left, tokens)?
+                                left = self.parse_struct_literal(left, tokens)?
                             }
                             _ => return Ok(left),
                         },
@@ -1443,7 +1443,7 @@ impl Parser {
         })
     }
 
-    fn parse_record_literal(
+    fn parse_struct_literal(
         &mut self,
         identifier: Expression,
         tokens: &mut std::iter::Peekable<std::slice::Iter<'_, Token>>,
@@ -1453,9 +1453,9 @@ impl Parser {
 
             let mut args: Vec<Expression> = Vec::new();
             while tokens.peek().is_some() && tokens.peek().unwrap().kind != TokenKind::CloseCurly {
-                self.allow_record_literals.push(true);
+                self.allow_struct_literals.push(true);
                 let arg = self.parse_binary_expression(tokens, 0)?;
-                self.allow_record_literals.pop();
+                self.allow_struct_literals.pop();
                 args.push(arg);
 
                 if tokens.peek().is_some() && tokens.peek().unwrap().kind != TokenKind::CloseCurly {
@@ -1465,8 +1465,8 @@ impl Parser {
             let close_curly = Self::expect_token(tokens, TokenKind::CloseCurly)?;
 
             return Ok(Expression {
-                kind: ExpressionKind::RecordLiteral {
-                    record_identifier: identifier,
+                kind: ExpressionKind::StructLiteral {
+                    identifier,
                     open_curly,
                     args,
                     close_curly,
@@ -1503,9 +1503,9 @@ impl Parser {
         equals: &Token,
     ) -> Result<Expression, ParseError> {
         if tokens.peek().is_some() {
-            self.allow_record_literals.push(true);
+            self.allow_struct_literals.push(true);
             let rhs = self.parse_binary_expression(tokens, 0)?;
-            self.allow_record_literals.pop();
+            self.allow_struct_literals.pop();
             return Ok(Expression {
                 kind: ExpressionKind::Assignment {
                     lhs: Box::new(lhs),
@@ -1534,9 +1534,9 @@ impl Parser {
                 && tokens.peek().is_some()
                 && tokens.peek().unwrap().kind != TokenKind::CloseParen
             {
-                self.allow_record_literals.push(true);
+                self.allow_struct_literals.push(true);
                 args.push(self.parse_binary_expression(tokens, 0)?);
-                self.allow_record_literals.pop();
+                self.allow_struct_literals.pop();
 
                 let token = tokens.next();
                 match token {
@@ -1812,10 +1812,10 @@ impl Parser {
         }
     }
 
-    fn parse_record_members(
+    fn parse_struct_members(
         tokens: &mut std::iter::Peekable<std::slice::Iter<'_, Token>>,
-    ) -> Result<Vec<RecordMemberKind>, ParseError> {
-        let mut members: Vec<RecordMemberKind> = Vec::new();
+    ) -> Result<Vec<StructMemberKind>, ParseError> {
+        let mut members: Vec<StructMemberKind> = Vec::new();
         while tokens.peek().is_some() && tokens.peek().unwrap().kind != TokenKind::CloseCurly {
             let token = tokens.next().unwrap();
             match token.kind {
@@ -1836,17 +1836,17 @@ impl Parser {
                         if tokens.peek().is_some()
                             && tokens.peek().unwrap().kind == TokenKind::OpenCurly
                         {
-                            variant_members.push(RecordMemberKind::CaseMember {
+                            variant_members.push(StructMemberKind::CaseMember {
                                 identifier: variant_identifier.clone(),
                                 open_curly: Some(Self::expect_token(tokens, TokenKind::OpenCurly)?),
-                                members: Self::parse_record_members(tokens)?,
+                                members: Self::parse_struct_members(tokens)?,
                                 close_curly: Some(Self::expect_token(
                                     tokens,
                                     TokenKind::CloseCurly,
                                 )?),
                             });
                         } else {
-                            variant_members.push(RecordMemberKind::CaseMember {
+                            variant_members.push(StructMemberKind::CaseMember {
                                 identifier: variant_identifier.clone(),
                                 open_curly: None,
                                 members: Vec::new(),
@@ -1862,7 +1862,7 @@ impl Parser {
                     }
                     let close_curly = Self::expect_token(tokens, TokenKind::CloseCurly)?;
 
-                    members.push(RecordMemberKind::VariantMember {
+                    members.push(StructMemberKind::VariantMember {
                         case_keyword,
                         identifier,
                         type_annotation: Box::new(type_annotation),
@@ -1874,7 +1874,7 @@ impl Parser {
                 TokenKind::Identifier => {
                     let type_annotation = Self::parse_type_annotation(tokens)?;
 
-                    members.push(RecordMemberKind::BasicMember {
+                    members.push(StructMemberKind::BasicMember {
                         identifier: token.clone(),
                         type_expression: Box::new(type_annotation),
                     });
