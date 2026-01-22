@@ -1,4 +1,4 @@
-function main() {
+fn main() {
     var x = true;
     var y = not x;
 

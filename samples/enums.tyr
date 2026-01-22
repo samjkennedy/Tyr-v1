@@ -1,0 +1,15 @@
+enum Color {
+    Red, Green, Blue
+}
+
+enum TrafficLight {
+    Red, Yellow, Green
+}
+
+fn main() {
+    var c: Color = Color::Blue;
+    var t: TrafficLight = TrafficLight::Red;
+
+    print(c);
+    print(t);
+}

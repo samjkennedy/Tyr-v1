@@ -4,7 +4,7 @@ record Node {
     right: ?Node,
 }
 
-function dfs(node: ^Node, depth: u32) {
+fn dfs(node: ^Node, depth: u32) {
     for i in 0..depth {
         print("    ");
     }
@@ -18,7 +18,7 @@ function dfs(node: ^Node, depth: u32) {
     }
 }
 
-function main() {
+fn main() {
     var tree = Node { 
         Node { 
             Node { nil, 3, nil }, 

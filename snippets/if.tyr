@@ -1,4 +1,4 @@
-function main() {
+fn main() {
     var b = false;
     var c = true;
     if b and true {

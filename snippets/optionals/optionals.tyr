@@ -8,7 +8,7 @@ record Line {
     p2: Point
 }
 
-function main() {
+fn main() {
     var p: ?Point = Point {
         3.4, 5.6
     };

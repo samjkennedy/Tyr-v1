@@ -10,7 +10,7 @@ enum TrafficLight {
     Green,
 }
 
-function print_color(c: Color) {
+fn print_color(c: Color) {
     switch c {
         case Red: println("Red"),
         case Green: println("Green"),
@@ -18,7 +18,7 @@ function print_color(c: Color) {
     }
 }
 
-function main() {
+fn main() {
     var c = Color::Red;
 
     print_color(c);

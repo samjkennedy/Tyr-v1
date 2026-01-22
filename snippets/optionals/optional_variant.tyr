@@ -10,17 +10,17 @@ record OptionalU32 {
     }
 }
 
-function is_some(op: OptionalU32): bool {
+fn is_some(op: OptionalU32): bool {
     return match op.value {
         Option::Some{ value } => true,
         Option::None => false,
     };
 }
 
-function is_none(op: OptionalU32): bool {
+fn is_none(op: OptionalU32): bool {
     return !op.is_some();
 }
 
-function main() {
+fn main() {
     println("hello world!");
 }

@@ -3,7 +3,7 @@ enum Optional {
     None,
 }
 
-function is_some(opt: Optional): bool {
+fn is_some(opt: Optional): bool {
     match opt {
         Optional::Some(x) => return true;
         Optional::None() => return false;
@@ -11,7 +11,7 @@ function is_some(opt: Optional): bool {
     return false;
 }
 
-function value_or_default(opt: Optional, or_else: u32): u32 {
+fn value_or_default(opt: Optional, or_else: u32): u32 {
     match opt {
         Optional::Some(x) => return x;
         Optional::None() => return or_else;
@@ -19,7 +19,7 @@ function value_or_default(opt: Optional, or_else: u32): u32 {
     return 0;
 }
 
-function main() {
+fn main() {
     var i = Optional::Some(10);
 
     println(i.value_or_default(0));

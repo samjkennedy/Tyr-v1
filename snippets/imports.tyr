@@ -1,6 +1,6 @@
 import std::math;
 
-function main() {
+fn main() {
     var v = math::v2f {
         3.5, 4.6
     };

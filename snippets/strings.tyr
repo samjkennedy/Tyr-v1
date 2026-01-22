@@ -1,12 +1,12 @@
-function putstring(s: string) {
+fn putstring(s: string) {
     println(s);
 }
 
-function getstring(): string {
+fn getstring(): string {
     return "Hello!";
 }
 
-function main() {
+fn main() {
     putstring("Hello, world!");
     getstring().putstring();
 }

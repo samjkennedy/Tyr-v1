@@ -1,4 +1,4 @@
-function get_next_state(left: u8, center: u8, right: u8): u8 {
+fn get_next_state(left: u8, center: u8, right: u8): u8 {
     if left == 1 and center == 1 and right == 1 {
         return 0;
     }
@@ -24,7 +24,7 @@ function get_next_state(left: u8, center: u8, right: u8): u8 {
 
 }
 
-function main() {
+fn main() {
     var size = 128;
 
     var state = [128]u8{0...};

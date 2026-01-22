@@ -1,7 +1,7 @@
 type Option<T> = T | Nil;
 type Result<T, E> = T | E;
 
-function main() {
+fn main() {
     var t: Option<u32> = nil;
 
     match t {

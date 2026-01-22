@@ -3,11 +3,11 @@ record vec {
     y: f32
 }
 
-function foo(with x: f32) {
+fn foo(with x: f32) {
     
 }
 
-function main() {
+fn main() {
 
     var v = vec { 2.4, 5.6 };
 

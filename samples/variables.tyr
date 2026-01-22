@@ -1,0 +1,14 @@
+fn print(){}
+
+fn get_int(): i32 {
+}
+
+fn main() {
+    var x: i32 = 10 + 3 * 2;
+    var y = (4 + x) % 2;
+    var z = get_int();
+
+    var b: bool = true;
+
+    print(z);
+}

@@ -8,11 +8,11 @@ record Line {
     b: Point,
 }
 
-function make_point(x: u32, y: u32): Point {
+fn make_point(x: u32, y: u32): Point {
     return Point {x, y};
 }
 
-function main() {
+fn main() {
     var p1 = Point{ 4, 5 };
     var p2 = make_point( 2, 6 );
 

@@ -22,7 +22,7 @@ record Shape {
     }
 }
 
-function main() {
+fn main() {
     var red = Color { 255, 0, 0, 255 };
     var green = Color { 0, 255, 0, 255 };
     println(red);

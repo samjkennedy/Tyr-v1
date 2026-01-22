@@ -1,4 +1,4 @@
-function main() {
+fn main() {
     var x1: ?i32 = nil;
     var result1 = x1 ?: 42;
     println(result1);

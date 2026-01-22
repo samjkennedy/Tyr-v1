@@ -1,4 +1,4 @@
-function main() {
+fn main() {
     var u: u8 = 255;
     print(u);
     u = u + 1;

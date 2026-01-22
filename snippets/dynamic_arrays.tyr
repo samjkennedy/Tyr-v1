@@ -1,4 +1,4 @@
-function print_da(da: [dynamic]i32) {
+fn print_da(da: [dynamic]i32) {
     println("data:");
     for e in da {
         println(e);
@@ -9,7 +9,7 @@ function print_da(da: [dynamic]i32) {
     println(da.capacity);
 }
 
-function test1() {
+fn test1() {
     var a = [5]i32 {42, 27, 13, 66, 18};
     var da = [dynamic]i32 {};
 
@@ -42,7 +42,7 @@ function test1() {
     da.print_da();
 }
 
-function main() {
+fn main() {
     var da = [dynamic]i32{};
 
     da.push(10);

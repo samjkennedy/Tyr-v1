@@ -4,7 +4,7 @@ enum Shape {
     Rect(f32, f32),
 }
 
-function area(s: Shape) {
+fn area(s: Shape) {
     match s {
         Shape::Circle(radius) => println(radius * radius * 3.1415),
         Shape::Square(length) => println(length * length),
@@ -12,7 +12,7 @@ function area(s: Shape) {
     }
 }
 
-function main() {
+fn main() {
     var c = Shape::Circle(3.5);
     var s = Shape::Square(2.0);
     var r = Shape::Rect(3.0, 4.0);

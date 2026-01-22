@@ -9,7 +9,7 @@ record v3f {
     z: f32,
 }
 
-function sqrt(n: f32): f32 {
+fn sqrt(n: f32): f32 {
     var start: f32 = 0.0;
     var end: f32 = 0.0;
     var mid: f32 = 0.0;
@@ -48,7 +48,7 @@ function sqrt(n: f32): f32 {
     return ans;  
 }
 
-function mag2f(v: v2f): f32 {
+fn mag2f(v: v2f): f32 {
     return sqrt(v.x * v.x + v.y * v.y);
 }
 

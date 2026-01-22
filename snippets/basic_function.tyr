@@ -1,8 +1,8 @@
-function foo() {
+fn foo() {
     print(5);
 }
 
-function main() {
+fn main() {
     foo();
     foo();
     foo();

@@ -1,0 +1,23 @@
+struct Vec {
+    x: i32,
+    y: i32,
+};
+
+fn sqr_len(v: Vec) => v.x * v.x + v.y * v.y;
+
+fn main() {
+    var foo = 3;
+    var v = Vec {
+        x: foo, 
+        y: 4,
+    };
+    print(v.x);
+    print(v.y);
+
+    print(sqr_len(v));
+
+    v.x = 10;
+
+    print(v.x);
+    print(sqr_len(v));
+}

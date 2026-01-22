@@ -3,15 +3,15 @@ record Vec {
     y: f32
 }
 
-function scale(v: Vec, factor: f32): Vec {
+fn scale(v: Vec, factor: f32): Vec {
     return Vec{ v.x * factor, v.y * factor};
 }
 
-function add(a: u32, b: u32): u32 {
+fn add(a: u32, b: u32): u32 {
     return a + b;
 }
 
-function main() {
+fn main() {
     var v = Vec { 2.0, 3.0 };
 
     var scaled = v.scale(2.0)

@@ -1,0 +1,9 @@
+fn print(){}
+
+
+fn main() {
+    var a_number: i32 = print(10);
+    while (a_number + 5) {
+        print(1);
+    }
+}

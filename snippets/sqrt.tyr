@@ -1,4 +1,4 @@
-function sqrt(n: f32): f32 {
+fn sqrt(n: f32): f32 {
     var start: f32 = 0.0;
     var end: f32 = 0.0;
     var mid: f32 = 0.0;
@@ -42,11 +42,11 @@ record Vector {
     y: f32
 }
 
-function mag(v: Vector): f32 {
+fn mag(v: Vector): f32 {
     return sqrt(v.x * v.x + v.y * v.y);
 }
 
-function main() {
+fn main() {
     var v1 = Vector { 3.0, 4.0 };
     var v2 = Vector { 6.0, 8.0 };
 

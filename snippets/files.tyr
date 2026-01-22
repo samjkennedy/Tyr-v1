@@ -1,4 +1,4 @@
-function main() {
+fn main() {
     var f: file = file_open("snippets/files.tyr", "r")!;
 
     var eof: i8 = -1;

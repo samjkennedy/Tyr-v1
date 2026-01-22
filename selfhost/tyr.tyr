@@ -12,18 +12,18 @@ record Token {
     kind: TokenKind
 }
 
-function is_numeric(c: char): bool {
+fn is_numeric(c: char): bool {
     return c >= 48 and c <= 57;
 }
 
-function parse_i32(c: char): i32 {
+fn parse_i32(c: char): i32 {
     if not c.is_numeric() {
         return -1;
     }
     return (c - 48) as i32;
 }
 
-function lex(f: File): [dynamic]Token {
+fn lex(f: File): [dynamic]Token {
 
     var tokens = [dynamic]Token{};
 
@@ -73,7 +73,7 @@ enum BinaryOp {
     Div,
 }
 
-function print_binop(binop: BinaryOp) {
+fn print_binop(binop: BinaryOp) {
     switch binop {
         case BinaryOp::Add(): print("+"),
         case BinaryOp::Sub(): print("-"),
@@ -88,7 +88,7 @@ enum Expression {
     Binary(Expression, BinaryOp, Expression),
 }
 
-function print_expression(e: Expression) {
+fn print_expression(e: Expression) {
     switch e {
         case Expression::IntLiteral(i): print(i),
         case Expression::Parenthesised(expr): {
@@ -104,7 +104,7 @@ function print_expression(e: Expression) {
     }
 }
 
-function main(args: []string) {
+fn main(args: []string) {
 
     var expr = Expression::Binary(
         Expression::Parenthesised(

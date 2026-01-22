@@ -1,4 +1,4 @@
-function main() {
+fn main() {
     const x = 10;
     println(x);
 

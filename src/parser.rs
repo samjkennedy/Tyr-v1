@@ -645,8 +645,8 @@ impl Parser {
                     Err(ParseError::UnexpectedEOF)
                 }
             }
-            TokenKind::FunctionKeyword => {
-                let function_keyword = Self::expect_token(tokens, TokenKind::FunctionKeyword)?;
+            TokenKind::FnKeyword => {
+                let function_keyword = Self::expect_token(tokens, TokenKind::FnKeyword)?;
 
                 let identifier = Self::expect_token(tokens, TokenKind::Identifier)?;
                 let open_paren = Self::expect_token(tokens, TokenKind::OpenParen)?;

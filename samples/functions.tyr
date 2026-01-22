@@ -1,0 +1,15 @@
+fn sum(a: i32, b: i32): i32 {
+    return a + b;
+}
+
+fn main() {
+    var x = 10;
+    var y = 15;
+    var b = x < y;
+    if b {
+        var z = sum(x, y);
+        print(z);
+    } else {
+        print(0);
+    }
+}

@@ -3,7 +3,7 @@ record V2d {
     y: f32
 }
 
-function main() {
+fn main() {
     var f: f32 = 2.5;
 
     print(f);

@@ -1,4 +1,4 @@
-function main(args: []string) {
+fn main(args: []string) {
     print("Got ");
     print(args.count);
     println(" args!");
