@@ -1,3 +1,9 @@
-var x: u32 = 10;
-var b: bool = true;
-var y = 5;
+fn main() {
+    var x: u32 = 10;
+    var b: bool = true;
+    var y = 5;
+
+    println(x);
+    println(b);
+    println(y);
+}

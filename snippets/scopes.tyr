@@ -1,8 +1,15 @@
-{
-    var x = 10;
-    var y = x;
-}
-{
-    var x = 5;
-    var y = x;
+fn main() {
+    {
+        var x = 10;
+        var y = x;
+        println(x);
+        println(y);
+    }
+    {
+        var x = 5;
+        var y = x;
+        println(x);
+        println(y);
+    }
+    // println(x);
 }

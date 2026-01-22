@@ -2,11 +2,11 @@ fn main() {
     var x = true;
     var y = !x;
 
-    print(y);
-    print(!y);
+    println(y);
+    println(!y);
 
     var n: i32 = 10;
 
-    print(-n);
-    print(+n);
+    println(-n);
+    println(+n);
 }

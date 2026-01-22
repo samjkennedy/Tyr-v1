@@ -8,5 +8,5 @@ fn getstring(): string {
 
 fn main() {
     putstring("Hello, world!");
-    getstring().putstring();
+    putstring(getstring());
 }
