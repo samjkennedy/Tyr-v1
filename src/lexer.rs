@@ -81,7 +81,6 @@ pub enum TokenKind {
     TrueKeyword,
     VarKeyword,
     WhileKeyword,
-    WithKeyword,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -608,7 +607,6 @@ fn match_keyword(identifier: &str) -> Option<TokenKind> {
         "struct" => Some(TokenKind::StructKeyword),
         "break" => Some(TokenKind::BreakKeyword),
         "continue" => Some(TokenKind::ContinueKeyword),
-        "with" => Some(TokenKind::WithKeyword),
         "enum" => Some(TokenKind::EnumKeyword),
         "switch" => Some(TokenKind::SwitchKeyword),
         "case" => Some(TokenKind::CaseKeyword),

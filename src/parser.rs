@@ -419,12 +419,10 @@ impl Location for StructMemberKind {
                 open_curly: _,
                 members: _,
                 close_curly,
-            } => {
-                match close_curly {
-                    Some(close_curly) => span_locs(&identifier.loc, &close_curly.loc),
-                    None => identifier.loc.clone(),
-                }
-            }
+            } => match close_curly {
+                Some(close_curly) => span_locs(&identifier.loc, &close_curly.loc),
+                None => identifier.loc.clone(),
+            },
         }
     }
 }
@@ -671,7 +669,7 @@ impl Parser {
                     {
                         let modifier = tokens.next().unwrap();
                         match modifier.kind {
-                            TokenKind::WithKeyword => modifiers.push(modifier.clone()),
+                            // TokenKind::WithKeyword => modifiers.push(modifier.clone()),
                             _ => return Err(ParseError::UnexpectedToken(modifier.clone())),
                         }
                     }

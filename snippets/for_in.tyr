@@ -1,5 +1,5 @@
 fn main() {
-    var upper = 15;
+    var upper: u32 = 15;
     for i in 0..upper {
         println(i);
     }
