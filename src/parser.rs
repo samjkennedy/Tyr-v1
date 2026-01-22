@@ -420,7 +420,7 @@ impl Location for StructMemberKind {
                 members: _,
                 close_curly,
             } => {
-                return match close_curly {
+                match close_curly {
                     Some(close_curly) => span_locs(&identifier.loc, &close_curly.loc),
                     None => identifier.loc.clone(),
                 }
@@ -702,7 +702,7 @@ impl Parser {
                         let body = self.parse_binary_expression(tokens, 0)?;
                         let semicolon = Self::expect_token(tokens, TokenKind::Semicolon)?;
 
-                        return Ok(Statement {
+                        Ok(Statement {
                             kind: StatementKind::ArrowFunctionDeclaration {
                                 function_keyword,
                                 identifier,
@@ -713,7 +713,7 @@ impl Parser {
                                 body,
                                 semicolon,
                             },
-                        });
+                        })
                     }
                     _ => {
                         let return_annotation: Option<Expression> = match tokens.peek() {
@@ -829,7 +829,7 @@ impl Parser {
                 let struct_keyword = Self::expect_token(tokens, TokenKind::StructKeyword)?;
                 let identifier = Self::expect_token(tokens, TokenKind::Identifier)?;
 
-                let mut generic_type_parameters: Vec<Token> = Vec::new();
+                let generic_type_parameters: Vec<Token> = Vec::new();
                 // if tokens.peek().is_some() && tokens.peek().unwrap().kind == TokenKind::OpenAngle {
                 //     Self::expect_token(tokens, TokenKind::OpenAngle)?;
                 //     while tokens.peek().is_some()
@@ -1004,7 +1004,7 @@ impl Parser {
                         }),
                     }
                 } else {
-                    return Err(ParseError::UnexpectedEOF);
+                    Err(ParseError::UnexpectedEOF)
                 }
             }
             _ => {

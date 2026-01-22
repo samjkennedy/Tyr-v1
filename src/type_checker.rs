@@ -574,7 +574,7 @@ impl Scope {
         name: &String,
         loc: &Loc,
     ) -> Result<&CheckedVariable, TypeCheckError> {
-        return match self.variables.get(name) {
+        match self.variables.get(name) {
             Some(variable) => Ok(variable),
             None => {
                 return match &self.parent {
@@ -585,11 +585,11 @@ impl Scope {
                     }),
                 };
             }
-        };
+        }
     }
 
     fn try_get_generic_erasure(&self, name: &String) -> Option<TypeKind> {
-        return match self.generic_erasures.get(name) {
+        match self.generic_erasures.get(name) {
             Some(concrete_type) => Some(concrete_type.clone()),
             None => {
                 return match &self.parent {
@@ -597,7 +597,7 @@ impl Scope {
                     None => None,
                 };
             }
-        };
+        }
     }
 
     fn try_declare_variable(
@@ -621,7 +621,7 @@ impl Scope {
         name: &String,
         loc: &Loc,
     ) -> Result<&CheckedFunction, TypeCheckError> {
-        return match self.functions.get(name) {
+        match self.functions.get(name) {
             Some(functions) => Ok(functions),
             None => {
                 return match &self.parent {
@@ -632,7 +632,7 @@ impl Scope {
                     }),
                 }
             }
-        };
+        }
     }
 
     fn try_declare_function(&mut self, function: CheckedFunction) -> Result<(), TypeCheckError> {
@@ -743,16 +743,16 @@ impl Scope {
                 return module.try_get_variable(member_name, loc);
             }
             None => {
-                return match &self.parent {
+                match &self.parent {
                     Some(parent) => parent.try_get_module_member(module_name, member_name, loc),
                     None => Err(TypeCheckError::NoSuchVariableDeclaredInScope {
                         //TODO: maybe a better error
                         name: member_name.clone(),
                         loc: loc.clone(),
                     }),
-                };
+                }
             }
-        };
+        }
     }
 
     fn try_get_type(
@@ -762,7 +762,7 @@ impl Scope {
         match type_expression_kind {
             TypeExpressionKind::Basic { identifier } => {
                 let name = &identifier.text;
-                return match name.as_str() {
+                match name.as_str() {
                     "bool" => Ok(TypeKind::Bool),
                     "u8" => Ok(TypeKind::U8),
                     "u16" => Ok(TypeKind::U16),
@@ -788,7 +788,7 @@ impl Scope {
                             },
                         }
                     }
-                };
+                }
             }
             TypeExpressionKind::Array {
                 open_square: _,
@@ -3520,7 +3520,7 @@ impl TypeChecker {
             } => todo!(),
             ExpressionKind::StructMember { kind } => todo!(),
         };
-        return match &checked_expression_result {
+        match &checked_expression_result {
             Ok(checked_expression) => {
                 if let Some(TypeKind::GenericParameter(t)) = self.scope.assign_context.last() {
                     match self.scope.try_get_generic_erasure(t) {
@@ -3541,7 +3541,7 @@ impl TypeChecker {
                 Ok(checked_expression.clone())
             }
             Err(e) => Err(e.clone()),
-        };
+        }
     }
 
     fn declare_slice_type(&mut self, el_type: &TypeKind) {
